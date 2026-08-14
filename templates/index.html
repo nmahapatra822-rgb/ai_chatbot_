@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Support Desk — FAQ Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --shell-bg:#0F201F;
+    --shell-bg-2:#132825;
+    --paper:#F5F1E6;
+    --paper-dim:#EAE4D4;
+    --ink:#1B2B29;
+    --ink-soft:#4B5C58;
+    --line:#2B4A46;
+    --resolved:#3E7C59;
+    --resolved-bg:#DCEBE1;
+    --escalated:#B8862B;
+    --escalated-bg:#F2E4C7;
+    --user-bubble:#17302D;
+    --user-text:#F5F1E6;
+    --focus:#6FB89B;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(circle at 15% 0%, var(--shell-bg-2), var(--shell-bg) 60%);
+    font-family:'IBM Plex Sans', sans-serif;
+    color:var(--ink);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-height:100vh;
+    padding:24px;
+  }
+  .desk{
+    width:100%;
+    max-width:640px;
+    height:min(88vh, 780px);
+    background:var(--paper);
+    border-radius:10px;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+    box-shadow:0 30px 60px -20px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.04);
+  }
+  header{
+    background:var(--shell-bg);
+    color:var(--paper);
+    padding:16px 20px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    font-family:'IBM Plex Mono', monospace;
+    letter-spacing:0.04em;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-size:13px;
+    text-transform:uppercase;
+  }
+  .brand strong{
+    font-size:14px;
+    font-weight:600;
+  }
+  .dot{
+    width:8px;height:8px;border-radius:50%;
+    background:var(--focus);
+    box-shadow:0 0 0 3px rgba(111,184,155,0.25);
+    animation:pulse 2.4s ease-in-out infinite;
+  }
+  @keyframes pulse{
+    0%,100%{opacity:1;}
+    50%{opacity:0.45;}
+  }
+  .status{
+    font-size:11px;
+    color:#9DC9BA;
+    text-transform:uppercase;
+  }
+  #log{
+    flex:1;
+    overflow-y:auto;
+    padding:20px;
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+    background:
+      repeating-linear-gradient(to bottom, transparent 0 39px, rgba(43,74,70,0.06) 39px 40px);
+  }
+  .row{
+    display:flex;
+    flex-direction:column;
+    max-width:82%;
+  }
+  .row.user{ align-self:flex-end; align-items:flex-end; }
+  .row.bot{ align-self:flex-start; align-items:flex-start; }
+  .meta{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    color:var(--ink-soft);
+    margin-bottom:4px;
+    letter-spacing:0.02em;
+  }
+  .bubble{
+    padding:11px 14px;
+    border-radius:10px;
+    font-size:14.5px;
+    line-height:1.5;
+  }
+  .row.user .bubble{
+    background:var(--user-bubble);
+    color:var(--user-text);
+    border-bottom-right-radius:2px;
+  }
+  .row.bot .bubble{
+    background:#FFFFFF;
+    border:1px solid rgba(43,74,70,0.14);
+    border-bottom-left-radius:2px;
+  }
+  .stamp{
+    margin-top:6px;
+    display:flex;
+    gap:6px;
+    align-items:center;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    text-transform:uppercase;
+    letter-spacing:0.03em;
+  }
+  .pill{
+    padding:2px 8px;
+    border-radius:20px;
+    font-weight:600;
+  }
+  .pill.resolved{ background:var(--resolved-bg); color:var(--resolved); }
+  .pill.escalated{ background:var(--escalated-bg); color:var(--escalated); }
+  .confidence{ color:var(--ink-soft); }
+  .feedback-row{
+    display:flex;
+    gap:6px;
+    margin-top:6px;
+  }
+  .fb-btn{
+    border:1px solid rgba(43,74,70,0.2);
+    background:transparent;
+    border-radius:6px;
+    font-size:12px;
+    padding:2px 7px;
+    cursor:pointer;
+    color:var(--ink-soft);
+    font-family:'IBM Plex Mono', monospace;
+    transition:background 0.15s, color 0.15s;
+  }
+  .fb-btn:hover{ background:rgba(43,74,70,0.08); }
+  .fb-btn.active{ background:var(--resolved); color:#fff; border-color:var(--resolved); }
+  .fb-btn.active.down{ background:#A6432F; border-color:#A6432F; }
+  .typing{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--ink-soft);
+    padding:2px 2px;
+  }
+  form#composer{
+    display:flex;
+    gap:10px;
+    padding:14px 16px;
+    background:var(--paper-dim);
+    border-top:1px solid rgba(43,74,70,0.15);
+  }
+  #msg{
+    flex:1;
+    border:1px solid rgba(43,74,70,0.25);
+    background:#fff;
+    border-radius:8px;
+    padding:11px 13px;
+    font-size:14.5px;
+    font-family:'IBM Plex Sans', sans-serif;
+    color:var(--ink);
+    outline:none;
+  }
+  #msg:focus{
+    border-color:var(--focus);
+    box-shadow:0 0 0 3px rgba(111,184,155,0.25);
+  }
+  #send{
+    background:var(--shell-bg);
+    color:var(--paper);
+    border:none;
+    border-radius:8px;
+    padding:0 20px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    letter-spacing:0.03em;
+    text-transform:uppercase;
+    cursor:pointer;
+    transition:background 0.15s;
+  }
+  #send:hover{ background:#193836; }
+  #send:disabled{ opacity:0.5; cursor:not-allowed; }
+  #send:focus-visible, .fb-btn:focus-visible{
+    outline:2px solid var(--focus);
+    outline-offset:2px;
+  }
+  #log::-webkit-scrollbar{ width:8px; }
+  #log::-webkit-scrollbar-thumb{ background:rgba(43,74,70,0.25); border-radius:8px; }
+
+  @media (prefers-reduced-motion: reduce){
+    .dot{ animation:none; }
+  }
+  @media (max-width:480px){
+    .desk{ height:94vh; border-radius:0; }
+    body{ padding:0; }
+  }
+</style>
+</head>
+<body>
+  <main class="desk">
+    <header>
+      <div class="brand">
+        <span class="dot" aria-hidden="true"></span>
+        <strong>Support Desk</strong>
+      </div>
+      <span class="status" id="statusLabel">checking…</span>
+    </header>
+
+    <div id="log" role="log" aria-live="polite" aria-label="Conversation"></div>
+
+    <form id="composer">
+      <label for="msg" class="sr-only" style="position:absolute;left:-9999px;">Your question</label>
+      <input id="msg" type="text" autocomplete="off" placeholder="Ask about your account, billing, orders…" maxlength="1000" />
+      <button id="send" type="submit">Send</button>
+    </form>
+  </main>
+
+<script>
+(function(){
+  const log = document.getElementById('log');
+  const form = document.getElementById('composer');
+  const input = document.getElementById('msg');
+  const sendBtn = document.getElementById('send');
+  const statusLabel = document.getElementById('statusLabel');
+
+  const SESSION_KEY = 'support_desk_session_id';
+  let sessionId = sessionStorage.getItem(SESSION_KEY);
+  if(!sessionId){
+    sessionId = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
+    sessionStorage.setItem(SESSION_KEY, sessionId);
+  }
+
+  let ticketCounter = 1;
+
+  function pad(n){ return String(n).padStart(4, '0'); }
+  function timeNow(){
+    const d = new Date();
+    return d.toTimeString().slice(0,5);
+  }
+
+  function appendRow(role, text){
+    const row = document.createElement('div');
+    row.className = 'row ' + role;
+
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.textContent = '#' + pad(ticketCounter) + '  ' + timeNow();
+    row.appendChild(meta);
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.textContent = text;
+    row.appendChild(bubble);
+
+    log.appendChild(row);
+    log.scrollTop = log.scrollHeight;
+    return row;
+  }
+
+  function appendStamp(row, data, conversationId){
+    const stamp = document.createElement('div');
+    stamp.className = 'stamp';
+
+    const pill = document.createElement('span');
+    pill.className = 'pill ' + (data.is_fallback ? 'escalated' : 'resolved');
+    pill.textContent = data.is_fallback ? 'escalated' : (data.category || 'matched');
+    stamp.appendChild(pill);
+
+    const conf = document.createElement('span');
+    conf.className = 'confidence';
+    conf.textContent = 'match ' + Math.round(data.confidence * 100) + '%';
+    stamp.appendChild(conf);
+
+    row.appendChild(stamp);
+
+    const fbRow = document.createElement('div');
+    fbRow.className = 'feedback-row';
+    const up = document.createElement('button');
+    up.type = 'button';
+    up.className = 'fb-btn';
+    up.textContent = '👍 helpful';
+    const down = document.createElement('button');
+    down.type = 'button';
+    down.className = 'fb-btn down';
+    down.textContent = '👎 not helpful';
+
+    function sendFeedback(rating, btn, otherBtn){
+      up.disabled = true; down.disabled = true;
+      fetch('/api/feedback', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({conversation_id: conversationId, rating: rating})
+      }).then(r => {
+        if(r.ok){
+          btn.classList.add('active');
+          otherBtn.style.display = 'none';
+        } else {
+          up.disabled = false; down.disabled = false;
+        }
+      }).catch(() => { up.disabled = false; down.disabled = false; });
+    }
+
+    up.addEventListener('click', () => sendFeedback(1, up, down));
+    down.addEventListener('click', () => sendFeedback(-1, down, up));
+
+    fbRow.appendChild(up);
+    fbRow.appendChild(down);
+    row.appendChild(fbRow);
+  }
+
+  function appendTyping(){
+    const row = document.createElement('div');
+    row.className = 'row bot';
+    row.id = 'typingRow';
+    const t = document.createElement('div');
+    t.className = 'typing';
+    t.textContent = 'Support Desk is checking the knowledge base…';
+    row.appendChild(t);
+    log.appendChild(row);
+    log.scrollTop = log.scrollHeight;
+  }
+  function removeTyping(){
+    const t = document.getElementById('typingRow');
+    if(t) t.remove();
+  }
+
+  async function sendMessage(text){
+    appendRow('user', text);
+    ticketCounter++;
+    appendTyping();
+    sendBtn.disabled = true;
+
+    try{
+      const res = await fetch('/api/chat', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({message: text, session_id: sessionId})
+      });
+      const data = await res.json();
+      removeTyping();
+
+      if(!res.ok){
+        appendRow('bot', data.error || 'Something went wrong. Please try again.');
+        return;
+      }
+
+      const botRow = appendRow('bot', data.response);
+      appendStamp(botRow, data, data.conversation_id);
+      ticketCounter++;
+    } catch(err){
+      removeTyping();
+      appendRow('bot', 'Connection issue — please check your network and try again.');
+      ticketCounter++;
+    } finally {
+      sendBtn.disabled = false;
+      input.focus();
+    }
+  }
+
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    const text = input.value.trim();
+    if(!text) return;
+    input.value = '';
+    sendMessage(text);
+  });
+
+  fetch('/api/health').then(r => {
+    statusLabel.textContent = r.ok ? 'online' : 'unavailable';
+  }).catch(() => { statusLabel.textContent = 'offline'; });
+
+  appendRow('bot', "Hi, I'm your support assistant. Ask me about accounts, billing, orders, technical issues, or security — I'll pull the closest matching answer from our knowledge base.");
+  ticketCounter++;
+})();
+</script>
+</body>
+</html>
